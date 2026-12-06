@@ -1,0 +1,14 @@
+"0","quit"
+"0","quit"
+"1","function (save = ""default"", status = 0, runLast = TRUE) 
+"
+"1",".Internal(quit(save, status, runLast))
+"
+"1","<bytecode: 0x0000028a99e42618>
+"
+"1","<environment: namespace:base>
+"
+"0","ORF_c1 = ape::read.dna(""../Datasets/Rep_sequences/ORF_seq092.txt"", format = ""fasta"")"
+"0","ORF_c2 = ape::read.dna(""../Datasets/Rep_sequences/ORF_seq077.txt"", format = ""fasta"")"
+"0","ORF_c3 = ape::read.dna(""../Datasets/Rep_sequences/ORF_seq033.txt"", format = ""fasta"")"
+"0","ORF_c4 = ape::read.dna(""../Datasets/Rep_sequences/ORF_seq074.txt"", format = ""fasta"")"

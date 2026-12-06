@@ -1,0 +1,380 @@
+---
+title: "PoCA&K_means"
+output: html_document
+---
+#2. Identify sequence groups
+
+#Use R to investigate the relationships among the DNA sequences and determine how many distinct sequence groups are represented. You should:
+
+#Calculate pairwise distances between sequences.
+#Perform principal coordinates analysis (PCoA) to explore the structure of the dataset.
+#Plot the PCoA results, colouring points by food outlet.
+#Use k-means clustering to assign sequences to groups.
+#Use silhouette analysis to assess the clustering and help determine an appropriate number of groups.
+#Produce a second PCoA plot, colouring points by inferred sequence group.
+#Compare the distribution of these groups with the food outlet information and justify your choice of clustering solution.
+
+3. Select representative sequences
+
+Select one representative sequence from each group for detailed analysis. Explain how you selected each representative and why it is appropriate for further analysis.
+
+
+```{r Set up}
+
+library(treesurgeon)
+library(cluster)
+library(ggplot2)
+library(tidyverse)
+library(stringr)
+library(dplyr)
+
+```
+
+```{r Import data}
+
+
+
+align_DNA <- ape::read.dna("../Datasets/fasta_aligned",format = "fasta")
+
+print(align_DNA)
+```
+
+```{r}
+image(align_DNA,
+    show.labels = TRUE,
+    show.nucs = FALSE,
+    cex = 0.4,
+    col = c(hcl.colors(n = 4, palette = "zissou"), "grey", "white")
+)
+
+#Visual inspection of the MAFFT multiple sequence alignment revealed broadly comparable sequence lengths and relatively few extensive insertion or deletion regions. Several alignment gaps were shared across sequences, (around 1000-1300) suggesting possible conserved structural features. These observations were consistent with the sequences representing homologous regions, although homology could not be confirmed from the alignment alone. Further evidence from predicted protein sequences and BLASTp similarity searches was required.
+```
+
+```{r}
+raw_dist <- dist.dna(
+  align_DNA,
+  model = "raw",
+  pairwise.deletion = TRUE
+)
+
+summary(as.vector(raw_dist))
+
+```
+
+
+
+```{r Calculate pairwise distances between sequences}
+
+jc_dist <- ape::dist.dna(align_DNA, model = "JC69")
+
+```
+
+
+```{r Perform principal coordinates analysis (PCoA) to explore the structure of the dataset.}
+
+pcoa_result <- cmdscale( jc_dist, k = 10, eig = TRUE)
+
+```
+
+
+
+```{r Plot the PCoA results, colouring points by food outlet.}
+
+pcoa_df <- as.data.frame(pcoa_result$points)
+
+# Name the first ten coordinate axes
+colnames(pcoa_df) <- paste0("PCoA", seq_len(ncol(pcoa_df)))
+
+#Add a column for outlets
+pcoa_df$seq_headers <- rownames(pcoa_df)
+pcoa_df$outlet <- str_sub(pcoa_df$seq_headers, -2, -1)
+
+
+# Calculate percentages from positive eigenvalues
+eig <- pcoa_result$eig
+variance <- 100 * eig / sum(eig[eig > 0])
+
+# Plot PCoA1 against PCoA2
+PCoA1_outlet <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = outlet)) +
+  geom_point(size = 3, alpha = 0.8) +
+  labs(
+    x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
+    y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
+    title = "PCoA: Axes 1 and 2") +
+  theme_classic()
+
+# Plot PCoA3 against PCoA4
+PCoA2_outlet <- ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = outlet )) +
+  geom_point(size = 3, alpha = 0.8) +
+  labs(
+    x = paste0("PCoA3 (", round(variance[3], 1), "%)"),
+    y = paste0("PCoA4 (", round(variance[4], 1), "%)"),
+    title = "PCoA: Axes 3 and 4") +
+  theme_classic()
+
+PCoA1_outlet
+PCoA2_outlet
+
+```
+```{r Use k-means clustering to assign sequences to groups.}
+
+# Extract all 10 PCoA axes for clustering
+pcoa_coords <- pcoa_df[, paste0("PCoA", 1:10)]
+
+# Perform k-means clustering
+
+km <- kmeans(
+  pcoa_coords,
+  centers = 3,
+  nstart = 25
+)
+
+```
+
+
+
+```{r Use silhouette analysis to assess the clustering and help determine an appropriate number of groups}
+
+# Calculate Euclidean distances in the PCoA space
+# Extract all 10 PCoA axes for clustering
+pcoa_coords <- pcoa_df[, paste0("PCoA", 1:10)]
+pcoa_dist <- dist(pcoa_coords)
+
+# Test different numbers of clusters
+k_values <- 2:10
+mean_silhouette <- numeric(length(k_values))
+
+for (i in seq_along(k_values)) {
+
+  km_test <- kmeans(
+    pcoa_coords,
+    centers = k_values[i],
+    nstart = 25
+  )
+
+  sil <- silhouette(km_test$cluster, pcoa_dist)
+
+  mean_silhouette[i] <- mean(sil[, "sil_width"])
+}
+
+# Plot the results
+plot(
+  k_values,
+  mean_silhouette,
+  type = "b",
+  pch = 19,
+  xlab = "Number of clusters (k)",
+  ylab = "Mean silhouette width",
+  main = "Choosing the Number of Clusters"
+)
+
+# Select the number of clusters with the highest mean silhouette width
+optimal_k <- k_values[which.max(mean_silhouette)]
+
+# Rerun k-means using the optimal number of clusters
+set.seed(123)
+
+km_optimal <- kmeans(
+  pcoa_coords,
+  centers = optimal_k,
+  nstart = 25
+)
+
+# Store cluster assignments
+pcoa_df$Clusters <- factor(km_optimal$cluster)
+
+```
+```{r Produce a second PCoA plot, colouring points by inferred sequence group}
+
+PCoA1_cluster <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
+  geom_point(size = 3, alpha = 0.9) +
+  labs(
+    x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
+    y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
+    title = "K-means Clustering of outlet sequence group",
+    colour = "Cluster"
+  ) +
+  theme_classic()
+
+PCoA1_cluster
+
+pcoa_df
+```
+```{r Compare the distribution of these groups with the food outlet information and justify your choice of clustering solution}
+
+nj_tree <- nj(jc_dist)
+
+plot(nj_tree, cex = 0.6, no.margin = TRUE, type="unrooted", lab4ut="axial")
+
+```
+
+```{r Select representative sequences}
+
+#Finding the reprosenatie through finding the sequence most similiar to the others in the cluster which, although not using k-means should return the sequence loses to the k-means
+
+#seperate the different clusters in the PocA 
+
+cluster1 <- subset(pcoa_df, Clusters == 1)
+cluster2 <- subset(pcoa_df, Clusters == 2)
+cluster3 <- subset(pcoa_df, Clusters == 3)
+cluster4 <- subset(pcoa_df, Clusters == 4)
+cluster5 <- subset(pcoa_df, Clusters == 5)
+
+#seperate the raw distances into the seperate clusters and Sum up the distance for each sequence 
+
+dist_matrix <- as.matrix(jc_dist)
+
+
+cluster1_dist <- dist_matrix[cluster1$seq_headers, cluster1$seq_headers]
+cluster2_dist <- dist_matrix[cluster2$seq_headers, cluster2$seq_headers]
+cluster3_dist <- dist_matrix[cluster3$seq_headers, cluster3$seq_headers]
+cluster4_dist <- dist_matrix[cluster4$seq_headers, cluster4$seq_headers]
+cluster5_dist <- dist_matrix[cluster5$seq_headers, cluster5$seq_headers]
+
+summary(dist_matrix[upper.tri(dist_matrix)])
+summary(cluster1_dist[upper.tri(cluster1_dist)])
+summary(cluster2_dist[upper.tri(cluster2_dist)])
+summary(cluster3_dist[upper.tri(cluster3_dist)])
+summary(cluster4_dist[upper.tri(cluster4_dist)])
+summary(cluster5_dist[upper.tri(cluster5_dist)])
+
+cluster1_representative <- dist_matrix[cluster1$seq_headers, cluster1$seq_headers]|> rowSums() |> which.min()
+cluster2_representative <- dist_matrix[cluster2$seq_headers, cluster2$seq_headers]|> rowSums() |> which.min()
+cluster3_representative <- dist_matrix[cluster3$seq_headers, cluster3$seq_headers]|> rowSums() |> which.min()
+cluster4_representative <- dist_matrix[cluster4$seq_headers, cluster4$seq_headers]|> rowSums() |> which.min()
+cluster5_representative <- dist_matrix[cluster5$seq_headers, cluster5$seq_headers]|> rowSums() |> which.min()
+
+cluster1_representative #this returns seq092_outlet_08,
+cluster2_representative #seq077_outlet_02
+cluster3_representative #seq033_outlet_05
+cluster4_representative #seq074_outlet_05
+cluster5_representative #seq053_outlet_02  
+
+```
+
+
+
+```{r}
+
+ORF_c1 = ape::read.dna("../Datasets/Rep_sequences/ORF_seq092.txt", format = "fasta")
+ORF_c2 = ape::read.dna("../Datasets/Rep_sequences/ORF_seq077.txt", format = "fasta")
+ORF_c3 = ape::read.dna("../Datasets/Rep_sequences/ORF_seq033.txt", format = "fasta")
+ORF_c4 = ape::read.dna("../Datasets/Rep_sequences/ORF_seq074.txt", format = "fasta")
+ORF_c5 = ape::read.dna("../Datasets/Rep_sequences/ORF_seq053.txt", format = "fasta")
+
+```
+```{Git bash}
+
+python -m pip install pandas
+
+```
+
+```{r}
+library(reticulate)
+py_config()
+```
+
+
+```{python Translate nucleotide open reading frame to protien sequence }
+
+"""DNA to Protein Translation"""
+
+import pandas as pd
+ 
+#DNA translation table
+
+Base1 = ['T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T',
+         'C','C','C','C','C','C','C','C','C','C','C','C','C','C','C','C',
+         'A','A','A','A','A','A','A','A','A','A','A','A','A','A','A','A',
+         'G','G','G','G','G','G','G','G','G','G','G','G','G','G','G','G']
+
+Base2 = ['T','T','T','T','C','C','C','C','A','A','A','A','G','G','G','G',
+         'T','T','T','T','C','C','C','C','A','A','A','A','G','G','G','G',
+         'T','T','T','T','C','C','C','C','A','A','A','A','G','G','G','G',
+         'T','T','T','T','C','C','C','C','A','A','A','A','G','G','G','G']
+
+Base3 = ['T','C','A','G','T','C','A','G','T','C','A','G','T','C','A','G',
+         'T','C','A','G','T','C','A','G','T','C','A','G','T','C','A','G',
+         'T','C','A','G','T','C','A','G','T','C','A','G','T','C','A','G',
+         'T','C','A','G','T','C','A','G','T','C','A','G','T','C','A','G']
+
+# Combine Base1, Base2 and Base3 to generate all possible codons
+
+all_codons = []
+n= 0 
+
+while n <64:
+    codon = Base1[n] + Base2[n] + Base3[n]
+    all_codons.append(codon)
+    n = n + 1
+
+#Create a dictionary that maps each codon to its amino acid.
+codon_dic = {}
+
+for codon in all_codons:
+    if codon in ["TTT", "TTC"]:
+        codon_dic[codon] = "F"
+    elif codon in ["TTA", "TTG", "CTT", "CTC", "CTA", "CTG"]:
+        codon_dic[codon] = "L"
+    elif codon in ["ATT", "ATC", "ATA"]:
+        codon_dic[codon] = "I"
+    elif codon in ["ATG"]:
+        codon_dic[codon] = "M"
+    elif codon in ["GTT", "GTC", "GTA", "GTG"]:
+        codon_dic[codon] = "V"
+    elif codon in ["TCT", "TCC", "TCA", "TCG", "AGT", "AGC"]:
+        codon_dic[codon] = "S"
+    elif codon in ["CCT", "CCC", "CCA", "CCG"]:
+        codon_dic[codon] = "P"
+    elif codon in ["ACT", "ACC", "ACA", "ACG"]:
+        codon_dic[codon] = "T"
+    elif codon in ["GCT", "GCC", "GCA", "GCG"]:
+        codon_dic[codon] = "A"
+    elif codon in ["TAT", "TAC"]:
+        codon_dic[codon] = "Y"
+    elif codon in ["CAT", "CAC"]:
+        codon_dic[codon] = "H"
+    elif codon in ["CAA", "CAG"]:
+        codon_dic[codon] = "Q"
+    elif codon in ["AAT", "AAC"]:
+        codon_dic[codon] = "N"
+    elif codon in ["AAA", "AAG"]:
+        codon_dic[codon] = "K"
+    elif codon in ["GAT", "GAC"]:
+        codon_dic[codon] = "D"
+    elif codon in ["GAA", "GAG"]:
+        codon_dic[codon] = "E"
+    elif codon in ["TGT", "TGC"]:
+        codon_dic[codon] = "C"
+    elif codon in ["TGG"]:
+        codon_dic[codon] = "W"
+    elif codon in ["CGT", "CGC", "CGA", "CGG", "AGA", "AGG"]:
+        codon_dic[codon] = "R"
+    elif codon in ["GGT", "GGC", "GGA", "GGG"]:
+        codon_dic[codon] = "G"
+    elif codon in ["TAA", "TAG", "TGA"]:
+        codon_dic[codon] = "*"
+
+#imput DNA sequence to be translated into protein
+
+def translate_dna(dna_sequence):
+
+    protein = ""
+
+    for i in range(0, len(dna_sequence), 3):
+        codon = dna_sequence[i:i+3]
+        protein = protein + codon_dic[codon]
+
+    return protein
+
+protein_seq_c1 = print(translate_dna(ORF_c1))
+protein_seq_c2 = print(translate_dna(ORF_c2))
+protein_seq_c3 = print(translate_dna(ORF_c3))
+protein_seq_c4 = print(translate_dna(ORF_c4))
+protein_seq_c5 = print(translate_dna(ORF_c5))
+
+
+print(protein_seq_c1)
+```
+
+

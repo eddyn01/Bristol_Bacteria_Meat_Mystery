@@ -1,1 +1,4 @@
 #Description- should explain how to run the analysis and reproduce the results, including the software dependencies and parameters used. It should also include a reflection on why you chose the tools and analytical approaches used, including the rationale for key methodological decisions. Any manual steps should be documented so that another person can understand and reproduce your workflow.
+
+1.  Prepare the data
+Working from the sequence.ziped file, unzip it and run the combin.sh nanon file. This needs to be run ONCE and should be run outside the directories (the nano file looks through = \sequences_by_outlet\sequences_by_outlet). 

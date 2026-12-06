@@ -1,0 +1,5 @@
+"0",""
+"0","nj_tree <- nj(jc_dist)"
+"0",""
+"0","plot(nj_tree, cex = 0.6, no.margin = TRUE, type=""unrooted"", lab4ut=""axial"")"
+"0",""

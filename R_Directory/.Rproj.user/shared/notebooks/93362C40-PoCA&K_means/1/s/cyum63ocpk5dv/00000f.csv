@@ -1,0 +1,3 @@
+"0",""
+"0","pcoa_result <- cmdscale( jc_dist, k = 10, eig = TRUE)"
+"0",""

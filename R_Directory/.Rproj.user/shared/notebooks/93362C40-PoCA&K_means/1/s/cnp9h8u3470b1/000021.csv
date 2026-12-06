@@ -1,0 +1,4 @@
+"0","ORF_c2 = ape::read.dna(""../Datasets/Rep_sequences/ORF_seq077"", format = ""fasta"")
+"
+"2","Error in file(con, ""rb"") : cannot open the connection
+"

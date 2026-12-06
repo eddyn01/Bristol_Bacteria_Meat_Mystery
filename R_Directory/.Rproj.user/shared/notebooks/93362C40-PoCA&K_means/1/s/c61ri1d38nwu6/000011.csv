@@ -1,0 +1,6 @@
+"0","image(align_DNA,"
+"0","    show.labels = TRUE,"
+"0","    show.nucs = FALSE,"
+"0","    cex = 0.4,"
+"0","    col = c(hcl.colors(n = 4, palette = ""zissou""), ""grey"", ""white"")"
+"0",")"
