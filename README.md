@@ -11,6 +11,7 @@ Python packages- Biopython
 
 2. Identify sequence groups
 - Done in the PoCA&K_means R file.
+- Distance was measuerd using K80 distance moduel as it out perforemed other nucleotide sustitustion moduels (lowest AIC score). This moduel relaxes the assumption that all substitutuiions happen at equal rates. A potential limititation is sequences could be distanntly related sequenes as multiple substitutions accumulate at the same sites, the number of evolutionary changes becomes increasingly difficult to estimate reliably.
 
 3. Select representative sequences
 - Done in the PoCA&K_means.
@@ -18,7 +19,7 @@ Python packages- Biopython
 
 4. Predict ORFs and translate
 - This was done in the ORF_finder.py. Once translated I manually copy and pasted into a text document adding a faster header named >protien_seq_c1-5 (within BLAST_Seq)
-- Translation was done on all 6 open reading frames. Using Biopythones built in translation table used for bacterial sequences (table 11). Picking the longest sequence. This gave the highest chance to maintain homogony across the reprosentative sequences so that they could be aligned approriatley 
+- Translation was done on all 6 open reading frames. Using Biopythones built in translation table used for bacterial sequences (table 11). Using this istead of the dictnary made in the workshops alowed for alternate start codons seen in bacteria. From this i picking the longest sequence. This gave the highest chance to maintain homogony across the reprosentative sequences so that they could be aligned approriatley 
 
 5. Investigate the bacterial taxa
 - Done using BLASTP. Results our within suplimentry figure 1
