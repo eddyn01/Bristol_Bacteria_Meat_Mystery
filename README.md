@@ -1,5 +1,3 @@
-#Description- should explain how to run the analysis and reproduce the results, including the software dependencies and parameters used. It should also include a reflection on why you chose the tools and analytical approaches used, including the rationale for key methodological decisions. Any manual steps should be documented so that another person can understand and reproduce your workflow.
-
 Depedencies- 
 Software- GitBash, RStudio, Python, Blue Pebble for MAFFT sequence alignment 
 R packages- ape, phargo, cluster, ggplot2, tidyverse, stringr, dplyr
