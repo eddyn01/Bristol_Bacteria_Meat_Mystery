@@ -31,26 +31,28 @@ image(
 )
 ```
 
-```{r  distance moduels }
+```{r  distance moduels testing }
 
 raw_distances <- dist.hamming(align_protein)
 
-#WAG- assumes substitution patterns reflect those estimated by maximum likelihood model 
-#JTT - Assumes substitution patterns reflect empirically observed amino acid replacements in a large collection of protein sequences.
-#Assumes substitution patterns reflect a large and diverse collection of protein alignments. Improved estimation of exchange rates, accounting for among-site rate variation during model development.
-
-#JTT, LG, Dayhoff, cpREV, mtmam, mtArt, MtZoa, and mtREV24
 
 raw_distances <- dist.hamming(align_protein)
 WAG_distances <- dist.ml(align_protein, moduel = "WAG")
 JTT_distances <- dist.ml(align_protein, moduel = "JTT")
 LG_distance <- dist.ml(align_protein, moduel = "LG")
 
+fitWAG <- optim.pml(fit, rearrangement = "NNI", model = "WAG")
+
+fitLG <- optim.pml(fit, rearrangement = "NNI", model="LG")
+
+fitJTT <- optim.pml(fit, rearrangement = "NNI", model="JTT")
+
+AIC(fitWAG, fitLG, fitJTT)
 
 ```
 
 
-```{r Tree}
+```{r unrooted tree}
 
 nj_tree <- nj(WAG_distances)
 
@@ -62,6 +64,7 @@ plot(nj_tree, cex = 0.6, no.margin = TRUE, type="unrooted", lab4ut="axial")
 
 # outgroup
 OG <- which(nj_tree$tip.label == "Cyanobacteria bacterium J06626_18")
+
 # Root the tree using the outgroup
 rooted_NJtree <- root_node(nj_tree, OG)
 
@@ -71,26 +74,9 @@ plot(rooted_NJtree, cex = 0.6, no.margin = TRUE)
 ```
 
 
-```{r}
+```{r Maximum likelhood tree}
 
 fit <- pml(nj_tree, data = align_protein, model = "WAG")
-
-# Calculate the likelihood of the neighbour-joining tree
-fit_LC <- pml(nj_tree, data = align_protein , model = "LG")
-fit_WAG <- pml(nj_tree, data = align_protein, model = "WAG")
-fit_JTT <- pml(nj_tree, data = align_protein, model = "JTT")
-
-# Optimise the tree using maximum likelihood
-fitLC <- optim.pml(
-  fit,
-  rearrangement = "NNI"
-)
-
-# Root the maximum-likelihood tree using the outgroup
-rooted_LCtree <- root_node(fitLC$tree, OG)
-
-# Plot the rooted tree
-plot(rooted_LCtree, cex = 0.6, no.margin = TRUE)
 
 # Optimise the tree using maximum likelihood
 fitWAG <- optim.pml(
@@ -107,7 +93,8 @@ plot(rooted_WAGtree, cex = 0.6, no.margin = TRUE)
 
 
 
-```{r}
+```{r Compare trees }
+
 t1 <- rooted_NJtree
 t2 <- rooted_WAGtree
 t1$edge.length <- NULL
@@ -125,36 +112,8 @@ bs <- bootstrap.pml(fitWAG, bs=1000, multicore = T, optNni=TRUE, control = pml.c
 rooted_WAGtree <- clade_support(trees = bs, con = rooted_WAGtree, digits = 2)
 
 #Plot tree and support values
-
-
-
-cols <- c("#008AD0", "#DC267F", "#FFB000", "#4BC6B9", "#012AD0")
-names(cols) <- familiys
-par(mar = c(1.5,1.5,1.5,1.5))
-
 plot(rooted_WAGtree, cex = 0.6, no.margin = TRUE, use.edge.length = F)
 nodelabels(text = (rooted_WAGtree$node.label*100), col = "darkred", cex = 0.6, frame = "none")
-par(fg = "transparent")
-tiplabels(
-  pie = to.matrix(hCoV19_hosts, seq = states),
-  piecol = cols,
-  cex = 0.3
-)
-
 
 ```
-
-```{r}
-
-fitWAG <- optim.pml(fit, rearrangement = "NNI", model = "WAG")
-
-fitLG <- optim.pml(fit, rearrangement = "NNI", model="LG")
-
-fitJTT <- optim.pml(fit, rearrangement = "NNI", model="JTT")
-
-AIC(fitWAG, fitLG, fitJTT)
-
-```
-
-
 
