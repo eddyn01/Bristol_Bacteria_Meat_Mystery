@@ -30,9 +30,10 @@ library(dplyr)
 
 ```
 
+
 ```{r Import data}
 
-align_DNA <- ape::read.dna("../Datasets/fasta_aligned",format = "fasta")
+align_DNA <- ape::read.dna("../Datasets/all_outlets_seq/fasta_aligned",format = "fasta")
 
 print(align_DNA)
 ```
@@ -61,16 +62,34 @@ summary(as.vector(raw_dist))
 
 
 
-```{r Calculate pairwise distances between sequences}
+```{r Calculate pairwise distances between sequences between different moduels }
 
+raw_dist <- ape::dist.dna(align_DNA, model = "RAW")
 jc_dist <- ape::dist.dna(align_DNA, model = "JC69")
+K80_dist <- ape::dist.dna(align_DNA, model = "K80")
+F81_dist <- ape::dist.dna(align_DNA, model = "F81")
+K81_dist <- ape::dist.dna(align_DNA, model = "K81")
+F84_dist <- ape::dist.dna(align_DNA, model = "F84")
+T92_dist <- ape::dist.dna(align_DNA, model = "T92")
+TN93_dist <- ape::dist.dna(align_DNA, model = "TN93")
+GG95_dist <- ape::dist.dna(align_DNA, model = "GG95")
 
+#test the modules 
+
+Phyformat <- as.phyDat(align_DNA)
+
+modelTest(
+ Phyformat,
+  model = c("JC", "K80", "F81", "K81", "F84", "T92", "TN93", "GG95")
+)
+
+model_results[order(model_results$BIC)]
 ```
 
 
 ```{r Perform principal coordinates analysis (PCoA) to explore the structure of the dataset.}
 
-pcoa_result <- cmdscale( jc_dist, k = 10, eig = TRUE)
+pcoa_result <- cmdscale( K80_dist, k = 10, eig = TRUE)
 
 ```
 
@@ -92,7 +111,6 @@ pcoa_df$outlet <- str_sub(pcoa_df$seq_headers, -2, -1)
 eig <- pcoa_result$eig
 variance <- 100 * eig / sum(eig[eig > 0])
 
-# Plot PCoA1 against PCoA2
 PCoA1_outlet <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = outlet)) +
   geom_point(size = 3, alpha = 0.8) +
   labs(
@@ -114,6 +132,9 @@ PCoA1_outlet
 PCoA2_outlet
 
 ```
+
+
+
 ```{r Use k-means clustering to assign sequences to groups.}
 
 # Extract all 10 PCoA axes for clustering
@@ -189,20 +210,31 @@ PCoA1_cluster <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
   labs(
     x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
     y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
-    title = "K-means Clustering of outlet sequence group",
     colour = "Cluster"
   ) +
   theme_classic()
 
 PCoA1_cluster
 
-pcoa_df
 ```
+
+
+
+
 ```{r Compare the distribution of these groups with the food outlet information and justify your choice of clustering solution}
 
 nj_tree <- nj(jc_dist)
 
 plot(nj_tree, cex = 0.6, no.margin = TRUE, type="unrooted", lab4ut="axial")
+
+```
+
+```{r}
+
+ggplot(data= pcoa_df, aes(x= Clusters, fill= outlet)) + geom_bar() +
+  labs(x = "Clusters", y= "Number of sequences") +
+  scale_fill_manual(values = cols) +
+  theme_classic()
 
 ```
 
@@ -220,8 +252,7 @@ cluster5 <- subset(pcoa_df, Clusters == 5)
 
 #seperate the raw distances into the seperate clusters and Sum up the distance for each sequence 
 
-dist_matrix <- as.matrix(jc_dist)
-
+dist_matrix <- as.matrix(K80_dist)
 
 cluster1_dist <- dist_matrix[cluster1$seq_headers, cluster1$seq_headers]
 cluster2_dist <- dist_matrix[cluster2$seq_headers, cluster2$seq_headers]
@@ -242,22 +273,17 @@ cluster3_representative <- dist_matrix[cluster3$seq_headers, cluster3$seq_header
 cluster4_representative <- dist_matrix[cluster4$seq_headers, cluster4$seq_headers]|> rowSums() |> which.min()
 cluster5_representative <- dist_matrix[cluster5$seq_headers, cluster5$seq_headers]|> rowSums() |> which.min()
 
-cluster1_representative #this returns seq092_outlet_08,
+cluster1_representative #tseq092_outlet_08,
 cluster2_representative #seq077_outlet_02
 cluster3_representative #seq033_outlet_05
 cluster4_representative #seq074_outlet_05
 cluster5_representative #seq053_outlet_02  
 
+
+view(cluster1)
 ```
 
 
 
-```{r}
-
-ORF_c1 = ape::read.dna("../Datasets/Rep_sequences/ORF.seq092.fasta", format = "fasta")
-ORF_c2 = ape::read.dna("../Datasets/Rep_sequences/ORF_seq077", format = "fasta")
-ORF_c3 = ape::read.dna("../Datasets/Rep_sequences/ORF_seq033", format = "fasta")
-ORF_c4 = ape::read.dna("../Datasets/Rep_sequences/ORF_seq074", format = "fasta")
-ORF_c5 = ape::read.dna("../Datasets/Rep_sequences/ORF_seq053", format = "fasta")
-
 ```
+
